@@ -1,14 +1,34 @@
 import { betterAuth } from "better-auth";
+import { nextCookies } from "better-auth/next-js";
 import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 
-const client = new MongoClient(process.env.MONGODB_URL as string);
+const globalForMongo = globalThis as typeof globalThis & {
+  _mongoClient?: MongoClient;
+};
+
+const client =
+  globalForMongo._mongoClient ??
+  new MongoClient(process.env.MONGODB_URL as string, {
+    maxPoolSize: 10,
+    maxIdleTimeMS: 10_000,
+    serverSelectionTimeoutMS: 5_000,
+    connectTimeoutMS: 5_000,
+    socketTimeoutMS: 10_000,
+    retryWrites: true,
+  });
+
+globalForMongo._mongoClient = client;
+
 export const db = client.db("MentorLagbe");
 
-// Resolve the canonical app URL: explicit env var > Vercel auto-inject > localhost
+// Resolve the canonical app URL: explicit env var > Vercel production/preview URL > localhost
 const APP_URL =
   process.env.BETTER_AUTH_URL?.trim() ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : null) ||
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null) ||
   "http://localhost:3000";
 
@@ -55,16 +75,12 @@ export const auth = betterAuth({
       }
     },
   },
-  database: mongodbAdapter(db, {
-    client,
-  }),
-   plugins: [
-        jwt(), 
-    ],
-    session: {
-      cookieCache: {
-        enabled: true,
-     maxAgexAge: 7 * 24 * 60 * 60,    
-      }
-    }
+  database: mongodbAdapter(db),
+  plugins: [jwt(), nextCookies()],
+  session: {
+    cookieCache: {
+      enabled: true,
+      maxAge: 7 * 24 * 60 * 60,
+    },
+  },
 });

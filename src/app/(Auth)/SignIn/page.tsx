@@ -79,13 +79,17 @@ export default function SignInPage() {
         ? new URLSearchParams(window.location.search).get("callbackUrl")
         : null;
 
-    await authClient.signIn.social({
+    const { error } = await authClient.signIn.social({
       provider: "google",
       // /onboarding auto-skips to dashboard if they already completed onboarding.
       // This handles both new users (need role pick) and returning users (redirected immediately).
       callbackURL: callbackUrl || "/onboarding",
     });
-    setIsGoogleLoading(false);
+
+    if (error) {
+      setIsGoogleLoading(false);
+      toast.danger(error.message || "Could not sign in with Google. Please try again.");
+    }
   };
 
   return (

@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { signUp, signIn, authClient } from "@/lib/auth-client";
+import { signUp, authClient } from "@/lib/auth-client";
 import { toast } from "@heroui/react";
 import { useRouter } from "next/navigation";
 
@@ -25,7 +25,6 @@ export default function SignUpPage() {
   const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const email = formData.get("email") as string;
     const password = formData.get("password") as string;
     const image = formData.get("imageUrl") as string;
 
@@ -41,41 +40,32 @@ export default function SignUpPage() {
       ...(image ? { image } : {}),
     });
 
+    setIsLoading(false);
+
     if (error) {
-      setIsLoading(false);
       toast.danger(error.message || "Could not create your account.");
       return;
     }
 
     if (data) {
-      // Auto sign-in with the same credentials so user doesn't have to log in again
-      const { error: signInError } = await signIn.email({
-        email: formData.get("email") as string,
-        password,
-      });
-
-      setIsLoading(false);
-
-      if (signInError) {
-        toast.success("Account created! Please sign in.");
-        router.push("/SignIn");
-        return;
-      }
-
       toast.success("Account created successfully! Welcome to MentorLagbe.");
-      router.push("/");
+      router.replace("/");
     }
   };
 
   const signInGoogle = async () => {
     setIsGoogleLoading(true);
-    await authClient.signIn.social({
+    const { error } = await authClient.signIn.social({
       provider: "google",
       // New Google users go to /onboarding to pick their role & phone number.
       // /onboarding auto-skips to dashboard if they already completed onboarding.
       callbackURL: "/onboarding",
     });
-    setIsGoogleLoading(false);
+
+    if (error) {
+      setIsGoogleLoading(false);
+      toast.danger(error.message || "Could not sign in with Google. Please try again.");
+    }
   };
 
   return (
@@ -134,9 +124,9 @@ export default function SignUpPage() {
               id="signup-password"
               name="password"
               type="password"
-              placeholder="At least 6 characters"
+              placeholder="At least 8 characters"
               className="h-12 bg-slate-50 px-4"
-              minLength={6}
+              minLength={8}
               required
             />
           </div>
