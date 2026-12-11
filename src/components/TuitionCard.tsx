@@ -1,6 +1,9 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { motion } from "framer-motion";
 
 export interface TuitionCardProps {
   id?: string;
@@ -60,7 +63,14 @@ export default function TuitionCard(props: ComponentProps) {
     subject.charAt(0).toUpperCase() + subject.slice(1);
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xs transition-all duration-200 hover:shadow-md">
+    <motion.div
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      whileHover={{ y: -4 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className="flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xs transition-shadow duration-200 hover:shadow-md"
+    >
       {/* Top Cover / Banner */}
       <div className="relative h-44 sm:h-52 w-full overflow-hidden bg-[#eeeffe]">
         {bannerImage ? (
@@ -123,6 +133,6 @@ export default function TuitionCard(props: ComponentProps) {
           </Link>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
