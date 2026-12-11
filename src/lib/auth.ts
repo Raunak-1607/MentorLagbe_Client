@@ -12,14 +12,16 @@ const client =
   globalForMongo._mongoClient ??
   new MongoClient(process.env.MONGODB_URL as string, {
     maxPoolSize: 10,
-    maxIdleTimeMS: 10_000,
-    serverSelectionTimeoutMS: 5_000,
-    connectTimeoutMS: 5_000,
-    socketTimeoutMS: 10_000,
+    maxIdleTimeMS: 30_000,
+    serverSelectionTimeoutMS: 15_000,
+    connectTimeoutMS: 10_000,
+    socketTimeoutMS: 20_000,
     retryWrites: true,
   });
 
 globalForMongo._mongoClient = client;
+
+export const ensureMongoConnected = () => client.connect();
 
 export const db = client.db("MentorLagbe");
 

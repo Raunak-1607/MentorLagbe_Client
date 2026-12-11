@@ -1,4 +1,14 @@
-import { auth } from "@/lib/auth"; // path to your auth file
+import { auth, ensureMongoConnected } from "@/lib/auth";
 import { toNextJsHandler } from "better-auth/next-js";
 
-export const { POST, GET } = toNextJsHandler(auth);
+const handler = toNextJsHandler(auth);
+
+export async function GET(request: Request) {
+  await ensureMongoConnected();
+  return handler.GET(request);
+}
+
+export async function POST(request: Request) {
+  await ensureMongoConnected();
+  return handler.POST(request);
+}
