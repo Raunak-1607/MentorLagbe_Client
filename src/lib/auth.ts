@@ -8,9 +8,12 @@ const globalForMongo = globalThis as typeof globalThis & {
   _mongoClient?: MongoClient;
 };
 
+const MONGODB_URL =
+  process.env.MONGODB_URL?.trim() || "mongodb://127.0.0.1:27017";
+
 const client =
   globalForMongo._mongoClient ??
-  new MongoClient(process.env.MONGODB_URL as string, {
+  new MongoClient(MONGODB_URL, {
     maxPoolSize: 10,
     maxIdleTimeMS: 30_000,
     serverSelectionTimeoutMS: 15_000,
@@ -21,7 +24,12 @@ const client =
 
 globalForMongo._mongoClient = client;
 
-export const ensureMongoConnected = () => client.connect();
+export const ensureMongoConnected = () => {
+  if (!process.env.MONGODB_URL?.trim()) {
+    throw new Error("MONGODB_URL environment variable is not set.");
+  }
+  return client.connect();
+};
 
 export const db = client.db("MentorLagbe");
 
