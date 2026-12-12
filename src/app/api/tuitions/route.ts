@@ -1,10 +1,11 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
-import { auth, db } from "@/lib/auth";
+import { auth, db, ensureMongoConnected } from "@/lib/auth";
 import type { CreateTuition, Tuition } from "@/types/tuition";
 
 async function getTutorSession() {
+  await ensureMongoConnected();
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session) return null;

@@ -33,6 +33,21 @@ export const ensureMongoConnected = () => {
 
 export const db = client.db("MentorLagbe");
 
+const baseAdapter = mongodbAdapter(db);
+const resilientAdapter: typeof baseAdapter = (options) => {
+  const adapter = baseAdapter(options);
+  return new Proxy(adapter, {
+    get(target, prop, receiver) {
+      const value = Reflect.get(target, prop, receiver);
+      if (typeof value !== "function") return value;
+      return async (...args: unknown[]) => {
+        await ensureMongoConnected();
+        return value.apply(target, args);
+      };
+    },
+  });
+};
+
 // Resolve the canonical app URL: explicit env var > Vercel production/preview URL > localhost
 const APP_URL =
   process.env.BETTER_AUTH_URL?.trim() ||
@@ -85,7 +100,7 @@ export const auth = betterAuth({
       }
     },
   },
-  database: mongodbAdapter(db),
+  database: resilientAdapter,
   plugins: [jwt(), nextCookies()],
   session: {
     cookieCache: {
