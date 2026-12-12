@@ -6,7 +6,7 @@ import { toast } from "@heroui/react/toast";
 import React, { useState, useEffect } from "react";
 
 const UpdateProfilePage = () => {
-  const { data: session } = authClient.useSession();
+  const { data: session, refetch } = authClient.useSession();
   const user = session?.user;
   const [loading, setLoading] = useState(false);
   const [imageUrl, setImageUrl] = useState<string>("");
@@ -64,6 +64,8 @@ const UpdateProfilePage = () => {
       });
 
       if (res.ok) {
+        await authClient.getSession({ query: { disableCookieCache: true } });
+        await refetch();
         toast.success("Profile updated successfully!");
       } else {
         const result = await res.json().catch(() => null);
@@ -200,7 +202,8 @@ const UpdateProfilePage = () => {
               name="bio"
               placeholder="Tell others a little about yourself"
               rows={3}
-              defaultValue={(user)?.bio ?? ""}
+              defaultValue={user?.bio?.trim() ?? ""}
+              key={user?.bio}
               className="w-full resize-none rounded-lg border border-[#dedff3] bg-[#f7f7fc] px-4 py-3 text-sm outline-none focus:border-indigo-500"
             />
           </div>
@@ -208,7 +211,7 @@ const UpdateProfilePage = () => {
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || uploadingImage}
             className="mt-4 rounded-xl bg-[#4338ca] px-5 py-3 text-white transition hover:bg-[#3730a3] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Saving..." : "Save changes"}
